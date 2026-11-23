@@ -31,6 +31,12 @@ enum Goal {
   GAIN_MUSCLE
 }
 
+enum HealthProfileOptionCategory {
+  GENDER
+  ACTIVITY_LEVEL
+  GOAL
+}
+
 enum BmiCategory {
   UNDERWEIGHT
   NORMAL_WEIGHT
@@ -38,6 +44,21 @@ enum BmiCategory {
   OBESITY_CLASS_I
   OBESITY_CLASS_II
   OBESITY_CLASS_III
+}
+
+model HealthProfileOption {
+  id          String                     @id @default(cuid())
+  category    HealthProfileOptionCategory
+  value       String                     @db.VarChar(40)
+  title       String                     @db.VarChar(120)
+  description String?                    @db.VarChar(500)
+  sortOrder   Int                        @default(0)
+  isActive    Boolean                    @default(true)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  @@unique([category, value])
+  @@index([category, isActive, sortOrder])
 }
 
 enum WalkingWorkoutStatus {

@@ -15,6 +15,9 @@ const state = {
   communityPage: 1,
   communityTotalPages: 0,
   activeView: "meals",
+  healthOptions: [],
+  editingHealthOptionId: null,
+  loadingHealthOptions: false,
   editingId: null,
   loading: false,
   loadingUsers: false,
@@ -37,6 +40,9 @@ const mealRows = document.getElementById("meal-rows");
 const ingredientsList = document.getElementById("ingredients-list");
 const stepsList = document.getElementById("steps-list");
 const communityReviewList = document.getElementById("community-review-list");
+const healthOptionDialog = document.getElementById("health-option-dialog");
+const healthOptionForm = document.getElementById("health-option-form");
+const healthOptionRows = document.getElementById("health-option-rows");
 
 const categoryLabels = {
   BREAKFAST: "Bữa sáng",
@@ -460,10 +466,164 @@ async function toggleUserStatus(user) {
   }
 }
 
+const healthCategoryLabels = {
+  GENDER: "Giới tính",
+  ACTIVITY_LEVEL: "Mức vận động",
+  GOAL: "Mục tiêu",
+};
+
+async function loadHealthOptions() {
+  if (!state.token || state.loadingHealthOptions) return;
+  state.loadingHealthOptions = true;
+  showNotice(document.getElementById("health-options-message"), "");
+  const category = document.getElementById("health-option-category-filter").value;
+  try {
+    const query = category ? `?category=${encodeURIComponent(category)}` : "";
+    const result = await requestApi(`/api/admin/health-profile-options${query}`);
+    state.healthOptions = result.data;
+    renderHealthOptions();
+  } catch (error) {
+    showNotice(document.getElementById("health-options-message"), error.message, true);
+  } finally {
+    state.loadingHealthOptions = false;
+  }
+}
+
+function openHealthOptionDialog(option = null) {
+  state.editingHealthOptionId = option?.id ?? null;
+  document.getElementById("health-option-dialog-title").textContent = option ? "Sửa lựa chọn" : "Thêm lựa chọn";
+  showNotice(document.getElementById("health-option-form-message"), "");
+  healthOptionForm.reset();
+  if (option) {
+    healthOptionForm.elements.category.value = option.category;
+    healthOptionForm.elements.value.value = option.value;
+    healthOptionForm.elements.title.value = option.title;
+    healthOptionForm.elements.description.value = option.description ?? "";
+    healthOptionForm.elements.sortOrder.value = String(option.sortOrder);
+    healthOptionForm.elements.isActive.checked = option.isActive;
+  } else {
+    healthOptionForm.elements.category.value = "GENDER";
+    healthOptionForm.elements.value.value = "MALE";
+    healthOptionForm.elements.sortOrder.value = "0";
+    healthOptionForm.elements.isActive.checked = true;
+  }
+  healthOptionDialog.showModal();
+}
+
+async function submitHealthOption(event) {
+  event.preventDefault();
+  showNotice(document.getElementById("health-option-form-message"), "");
+  const fields = new FormData(healthOptionForm);
+  const payload = {
+    category: fields.get("category"),
+    value: fields.get("value"),
+    title: String(fields.get("title") ?? "").trim(),
+    description: String(fields.get("description") ?? "").trim(),
+    sortOrder: Number(fields.get("sortOrder")),
+    isActive: healthOptionForm.elements.isActive.checked,
+  };
+  const saveButton = document.getElementById("save-health-option");
+  saveButton.disabled = true;
+  try {
+    const path = state.editingHealthOptionId
+      ? `/api/admin/health-profile-options/${state.editingHealthOptionId}`
+      : "/api/admin/health-profile-options";
+    const result = await requestApi(path, {
+      method: state.editingHealthOptionId ? "PUT" : "POST",
+      body: JSON.stringify(payload),
+    });
+    healthOptionDialog.close();
+    await loadHealthOptions();
+    showNotice(document.getElementById("health-options-message"), result.message);
+  } catch (error) {
+    showNotice(document.getElementById("health-option-form-message"), error.message, true);
+  } finally {
+    saveButton.disabled = false;
+  }
+}
+
+async function setHealthOptionActive(option) {
+  try {
+    const result = await requestApi(`/api/admin/health-profile-options/${option.id}/active`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: !option.isActive }),
+    });
+    await loadHealthOptions();
+    showNotice(document.getElementById("health-options-message"), result.message);
+  } catch (error) {
+    showNotice(document.getElementById("health-options-message"), error.message, true);
+  }
+}
+
+async function deleteHealthOption(option) {
+  if (!window.confirm(`Xóa "${option.title}" khỏi cấu hình sức khỏe?`)) return;
+  try {
+    const result = await requestApi(`/api/admin/health-profile-options/${option.id}`, {
+      method: "DELETE",
+    });
+    await loadHealthOptions();
+    showNotice(document.getElementById("health-options-message"), result.message);
+  } catch (error) {
+    showNotice(document.getElementById("health-options-message"), error.message, true);
+  }
+}
+
+function renderHealthOptions() {
+  healthOptionRows.replaceChildren();
+  document.getElementById("health-options-result-count").textContent =
+    `${state.healthOptions.length} lựa chọn`;
+  if (!state.healthOptions.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.className = "empty-cell";
+    cell.textContent = "Chưa có cấu hình trong nhóm này.";
+    row.append(cell);
+    healthOptionRows.append(row);
+    return;
+  }
+  state.healthOptions.forEach((option) => {
+    const row = document.createElement("tr");
+    const categoryCell = document.createElement("td");
+    categoryCell.textContent = healthCategoryLabels[option.category] ?? option.category;
+    const valueCell = document.createElement("td");
+    valueCell.textContent = option.value;
+    const titleCell = document.createElement("td");
+    titleCell.textContent = option.title;
+    const descriptionCell = document.createElement("td");
+    descriptionCell.textContent = option.description ?? "—";
+    const orderCell = document.createElement("td");
+    orderCell.textContent = String(option.sortOrder);
+    const statusCell = document.createElement("td");
+    statusCell.append(createBadge(option.isActive ? "Đang hiển thị" : "Đang ẩn", option.isActive));
+    const actionsCell = document.createElement("td");
+    actionsCell.className = "table-actions";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "text-button";
+    editButton.textContent = "Sửa";
+    editButton.addEventListener("click", () => openHealthOptionDialog(option));
+    const hideButton = document.createElement("button");
+    hideButton.type = "button";
+    hideButton.className = "text-button";
+    hideButton.textContent = option.isActive ? "Ẩn" : "Hiển thị";
+    hideButton.addEventListener("click", () => setHealthOptionActive(option));
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "text-button text-button-danger";
+    deleteButton.textContent = "Xóa";
+    deleteButton.addEventListener("click", () => deleteHealthOption(option));
+    actionsCell.append(editButton, hideButton, deleteButton);
+    row.append(categoryCell, valueCell, titleCell, descriptionCell, orderCell, statusCell, actionsCell);
+    healthOptionRows.append(row);
+  });
+}
+
 function showAdminView(view) {
   state.activeView = view;
   document.getElementById("meals-page").classList.toggle("hidden", view !== "meals");
   document.getElementById("users-page").classList.toggle("hidden", view !== "users");
+  document.getElementById("health-options-page").classList.toggle("hidden", view !== "health-options");
   document.getElementById("community-page").classList.toggle("hidden", view !== "community");
   adminNav.querySelectorAll("[data-admin-view]").forEach((button) => {
     const isActive = button.dataset.adminView === view;
@@ -471,6 +631,7 @@ function showAdminView(view) {
     button.setAttribute("aria-pressed", String(isActive));
   });
   if (view === "users") loadUsers();
+  if (view === "health-options") loadHealthOptions();
   if (view === "community") {
     loadCommunityMeals();
     loadModerationSettings();
@@ -787,6 +948,11 @@ document.getElementById("community-status-filter").addEventListener("change", ha
 document.getElementById("previous-community-page").addEventListener("click", goToPreviousCommunityPage);
 document.getElementById("next-community-page").addEventListener("click", goToNextCommunityPage);
 document.getElementById("auto-moderation-toggle").addEventListener("change", saveModerationSettings);
+document.getElementById("create-health-option-button").addEventListener("click", () => openHealthOptionDialog());
+document.getElementById("close-health-option-dialog").addEventListener("click", () => healthOptionDialog.close());
+document.getElementById("cancel-health-option-dialog").addEventListener("click", () => healthOptionDialog.close());
+healthOptionForm.addEventListener("submit", submitHealthOption);
+document.getElementById("health-option-category-filter").addEventListener("change", loadHealthOptions);
 
 setAuthenticated(Boolean(state.token));
 if (state.token) loadMeals();

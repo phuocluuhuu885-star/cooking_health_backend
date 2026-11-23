@@ -1,6 +1,10 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { MealType, PrismaClient } from "../src/generated/prisma/client.js";
+import {
+  HealthProfileOptionCategory,
+  MealType,
+  PrismaClient,
+} from "../src/generated/prisma/client.js";
 
 type MealSeed = {
   id: string;
@@ -429,6 +433,19 @@ const meals: MealSeed[] = [
   },
 ];
 
+const healthProfileOptions = [
+  { id: "hpo-gender-male", category: HealthProfileOptionCategory.GENDER, value: "MALE", title: "Nam", description: null, sortOrder: 1 },
+  { id: "hpo-gender-female", category: HealthProfileOptionCategory.GENDER, value: "FEMALE", title: "Nữ", description: null, sortOrder: 2 },
+  { id: "hpo-activity-sedentary", category: HealthProfileOptionCategory.ACTIVITY_LEVEL, value: "SEDENTARY", title: "Ít vận động", description: "Hầu như không tập luyện", sortOrder: 1 },
+  { id: "hpo-activity-light", category: HealthProfileOptionCategory.ACTIVITY_LEVEL, value: "LIGHT", title: "Vận động nhẹ", description: "Tập luyện 1–3 ngày/tuần", sortOrder: 2 },
+  { id: "hpo-activity-moderate", category: HealthProfileOptionCategory.ACTIVITY_LEVEL, value: "MODERATE", title: "Vận động vừa", description: "Tập luyện 3–5 ngày/tuần", sortOrder: 3 },
+  { id: "hpo-activity-active", category: HealthProfileOptionCategory.ACTIVITY_LEVEL, value: "ACTIVE", title: "Năng động", description: "Tập luyện 6–7 ngày/tuần", sortOrder: 4 },
+  { id: "hpo-activity-very-active", category: HealthProfileOptionCategory.ACTIVITY_LEVEL, value: "VERY_ACTIVE", title: "Rất năng động", description: "Vận động cường độ cao mỗi ngày", sortOrder: 5 },
+  { id: "hpo-goal-lose-weight", category: HealthProfileOptionCategory.GOAL, value: "LOSE_WEIGHT", title: "Giảm cân", description: "Kiểm soát calories để giảm cân", sortOrder: 1 },
+  { id: "hpo-goal-maintain", category: HealthProfileOptionCategory.GOAL, value: "MAINTAIN", title: "Duy trì cân nặng", description: "Giữ cân nặng hiện tại", sortOrder: 2 },
+  { id: "hpo-goal-gain-muscle", category: HealthProfileOptionCategory.GOAL, value: "GAIN_MUSCLE", title: "Tăng cơ", description: "Ưu tiên phát triển cơ bắp", sortOrder: 3 },
+];
+
 const main = async () => {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -451,6 +468,19 @@ const main = async () => {
 
   try {
     await prisma.$transaction(async (transaction) => {
+      for (const option of healthProfileOptions) {
+        await transaction.healthProfileOption.upsert({
+          where: { id: option.id },
+          create: option,
+          update: {
+            category: option.category,
+            value: option.value,
+            title: option.title,
+            description: option.description,
+            sortOrder: option.sortOrder,
+          },
+        });
+      }
       for (const meal of meals) {
         const { ingredients, cookingSteps, ...mealData } = meal;
         await transaction.meal.upsert({
@@ -469,7 +499,7 @@ const main = async () => {
       }
     });
 
-    console.log(`Seeded ${meals.length} meals with ingredients and cooking steps.`);
+    console.log(`Seeded ${healthProfileOptions.length} health profile options and ${meals.length} meals.`);
   } finally {
     await prisma.$disconnect();
   }

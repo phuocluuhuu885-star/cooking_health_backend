@@ -46,6 +46,11 @@
                 <span>Người dùng</span>
                 <span class="nav-arrow" aria-hidden="true">›</span>
               </button>
+              <button class="nav-button" type="button" data-admin-view="health-options" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Zm-3-9h2l1-3 2 6 1-3h2"/></svg>
+                <span>Cấu hình sức khỏe</span>
+                <span class="nav-arrow" aria-hidden="true">›</span>
+              </button>
               <button class="nav-button" type="button" data-admin-view="community" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8 8h8M8 12h8m-8 4h5"/></svg>
                 <span>Duyệt món cộng đồng</span>
@@ -148,6 +153,37 @@
           </section>
         </section>
 
+        <section id="health-options-page" class="hidden">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">HỒ SƠ SỨC KHỎE</p>
+              <h1>Cấu hình lựa chọn hồ sơ</h1>
+              <p class="muted">Quản lý giới tính, mức vận động và mục tiêu hiển thị trong ứng dụng.</p>
+            </div>
+            <button id="create-health-option-button" class="button button-primary" type="button">＋ Thêm lựa chọn</button>
+          </div>
+          <section class="panel filters health-option-filters" aria-label="Bộ lọc cấu hình sức khỏe">
+            <label>Nhóm cấu hình
+              <select id="health-option-category-filter">
+                <option value="">Tất cả</option>
+                <option value="GENDER">Giới tính</option>
+                <option value="ACTIVITY_LEVEL">Mức vận động</option>
+                <option value="GOAL">Mục tiêu</option>
+              </select>
+            </label>
+          </section>
+          <p id="health-options-message" class="notice hidden" role="status"></p>
+          <section class="panel table-panel">
+            <div class="table-heading"><strong>Danh sách lựa chọn</strong><span id="health-options-result-count" class="muted"></span></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Nhóm</th><th>Mã</th><th>Tên hiển thị</th><th>Mô tả</th><th>Thứ tự</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="health-option-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
         <section id="community-page" class="hidden">
           <div class="page-heading">
             <div>
@@ -191,6 +227,40 @@
         </div>
       </section>
     </main>
+
+    <dialog id="health-option-dialog" class="option-dialog">
+      <form id="health-option-form" class="option-form">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">CẤU HÌNH SỨC KHỎE</p><h2 id="health-option-dialog-title">Thêm lựa chọn</h2></div>
+          <button id="close-health-option-dialog" class="icon-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="form-grid">
+          <label>Nhóm cấu hình
+            <select name="category" required>
+              <option value="GENDER">Giới tính</option>
+              <option value="ACTIVITY_LEVEL">Mức vận động</option>
+              <option value="GOAL">Mục tiêu</option>
+            </select>
+          </label>
+          <label>Mã giá trị
+            <select name="value" required>
+              <optgroup label="Giới tính"><option value="MALE">MALE</option><option value="FEMALE">FEMALE</option></optgroup>
+              <optgroup label="Mức vận động"><option value="SEDENTARY">SEDENTARY</option><option value="LIGHT">LIGHT</option><option value="MODERATE">MODERATE</option><option value="ACTIVE">ACTIVE</option><option value="VERY_ACTIVE">VERY_ACTIVE</option></optgroup>
+              <optgroup label="Mục tiêu"><option value="LOSE_WEIGHT">LOSE_WEIGHT</option><option value="MAINTAIN">MAINTAIN</option><option value="GAIN_MUSCLE">GAIN_MUSCLE</option></optgroup>
+            </select>
+          </label>
+          <label class="span-two">Tên hiển thị<input name="title" maxlength="120" required /></label>
+          <label class="span-two">Mô tả<textarea name="description" rows="3" maxlength="500"></textarea></label>
+          <label>Thứ tự<input name="sortOrder" type="number" min="0" max="1000" value="0" required /></label>
+          <label class="check-label"><input name="isActive" type="checkbox" checked /> Hiển thị trong ứng dụng</label>
+        </div>
+        <p id="health-option-form-message" class="notice hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-health-option-dialog" class="button button-quiet" type="button">Hủy</button>
+          <button id="save-health-option" class="button button-primary" type="submit">Lưu lựa chọn</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="meal-dialog" class="meal-dialog">
       <form id="meal-form" class="meal-form">

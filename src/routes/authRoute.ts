@@ -129,6 +129,14 @@ import {
   upsertCommunityMealReview,
 } from "../controllers/communityMealController.js";
 import {
+  createAdminHealthProfileOption,
+  deleteAdminHealthProfileOption,
+  getAdminHealthProfileOptions,
+  getPublicHealthProfileOptions,
+  setAdminHealthProfileOptionActive,
+  updateAdminHealthProfileOption,
+} from "../controllers/healthProfileOptionController.js";
+import {
   createExpense,
   deleteExpense,
   deleteMealBudget,
@@ -142,6 +150,12 @@ const router = Router();
 
 router.post("/auth/register", register);
 router.post("/auth/login", login);
+router.get("/config/health-profile-options", getPublicHealthProfileOptions);
+router.get("/admin/health-profile-options", authenticate, requireAdmin, getAdminHealthProfileOptions);
+router.post("/admin/health-profile-options", authenticate, requireAdmin, createAdminHealthProfileOption);
+router.put("/admin/health-profile-options/:id", authenticate, requireAdmin, updateAdminHealthProfileOption);
+router.patch("/admin/health-profile-options/:id/active", authenticate, requireAdmin, setAdminHealthProfileOptionActive);
+router.delete("/admin/health-profile-options/:id", authenticate, requireAdmin, deleteAdminHealthProfileOption);
 router.get("/admin/meals", authenticate, requireAdmin, getAdminMeals);
 router.post("/admin/meals", authenticate, requireAdmin, createAdminMeal);
 router.put("/admin/meals/:id", authenticate, requireAdmin, updateAdminMeal);
