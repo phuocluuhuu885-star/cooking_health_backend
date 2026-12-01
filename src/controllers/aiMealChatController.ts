@@ -4,6 +4,7 @@ import {
   MealPeriod,
   Prisma,
   PrismaClient,
+  AiUsageFeature,
 } from "../generated/prisma/client.js";
 import { calculateNutritionSummary } from "../services/mealNutritionService.js";
 import {
@@ -18,6 +19,7 @@ import {
   getGeminiApiErrorMessage,
   getGeminiModelName,
 } from "../services/geminiApi.js";
+import { consumeAiQuota } from "../services/premiumService.js";
 import "dotenv/config";
 
 const adapter = new PrismaPg({
@@ -859,6 +861,25 @@ export const postAiMealChatMessage = async (
 
     processingPhase = "waiting_for_gemini";
     let geminiResult: { answer: string; suggestedMealIds: string[] };
+    const quota = await consumeAiQuota(userId, AiUsageFeature.AI_CHAT);
+    if (!quota.allowed) {
+      res.status(429).json({
+        success: false,
+        code: "AI_QUOTA_EXCEEDED",
+        message: quota.isTrial
+          ? "Bạn đã dùng hết lượt hỏi AI trong thời gian dùng thử hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+          : quota.isPremium
+            ? "Bạn đã dùng hết lượt hỏi Premium hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+            : "Bạn đã dùng hết lượt hỏi AI hôm nay. Nâng cấp Premium để có thêm lượt.",
+        data: {
+          feature: AiUsageFeature.AI_CHAT,
+          quota: quota.quota,
+          isPremium: quota.isPremium,
+          isTrial: quota.isTrial,
+        },
+      });
+      return;
+    }
     try {
       geminiResult = await getGeminiAnswer(question, {
         date,

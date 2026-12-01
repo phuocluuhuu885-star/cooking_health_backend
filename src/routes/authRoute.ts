@@ -26,6 +26,10 @@ import {
   setAdminUserActive,
 } from "../controllers/adminUserController.js";
 import {
+  getPremiumStatus,
+  receiveRevenueCatWebhook,
+} from "../controllers/premiumController.js";
+import {
   addConsumedMealEntry,
   addScannedConsumedMealEntry,
   completePersonalMeal,
@@ -174,6 +178,8 @@ router.patch(
 );
 router.post("/auth/changePassword", authenticate, changePassword);
 router.delete("/auth/account", authenticate, deleteAccount);
+router.get("/premium/status", authenticate, getPremiumStatus);
+router.post("/premium/revenuecat/webhook", receiveRevenueCatWebhook);
 router.put("/auth/profile", authenticate, updatePersonalInfo);
 router.put("/auth/profile/avatar", authenticate, updateAvatar);
 router.get("/auth/profile/avatar/:userId", getAvatar);

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
+  AiUsageFeature,
   MealPeriod,
   MealType,
   Prisma,
@@ -22,6 +23,7 @@ import {
   selectMealsWithinLimits,
   splitNutritionAcrossMeals,
 } from "../services/mealRecommendationLimits.js";
+import { consumeAiQuota } from "../services/premiumService.js";
 import "dotenv/config";
 
 const adapter = new PrismaPg({
@@ -669,6 +671,30 @@ export const getAiMealRecommendations = async (
     const hasCandidates = Boolean(
       periodCandidates.LUNCH.length || periodCandidates.DINNER.length,
     );
+    if (hasCandidates && healthProfile.age >= 18) {
+      const quota = await consumeAiQuota(
+        userId,
+        AiUsageFeature.AI_RECOMMENDATIONS,
+      );
+      if (!quota.allowed) {
+        res.status(429).json({
+          success: false,
+          code: "AI_QUOTA_EXCEEDED",
+          message: quota.isTrial
+            ? "Bạn đã dùng hết lượt gợi ý AI trong thời gian dùng thử hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+            : quota.isPremium
+              ? "Bạn đã dùng hết lượt gợi ý Premium hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+              : "Bạn đã dùng hết lượt gợi ý AI hôm nay. Nâng cấp Premium để có thêm lượt.",
+          data: {
+            feature: AiUsageFeature.AI_RECOMMENDATIONS,
+            quota: quota.quota,
+            isPremium: quota.isPremium,
+            isTrial: quota.isTrial,
+          },
+        });
+        return;
+      }
+    }
     const ranked =
       hasCandidates && healthProfile.age >= 18
         ? await getRecommendationsFromGemini(

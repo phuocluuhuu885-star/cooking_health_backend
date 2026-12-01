@@ -72,6 +72,12 @@ enum PushPlatform {
   IOS
 }
 
+enum AiUsageFeature {
+  AI_RECOMMENDATIONS
+  AI_CHAT
+  AI_SCAN
+}
+
 enum CommunityMealStatus {
   PENDING
   APPROVED
@@ -89,6 +95,12 @@ model User {
   password               String
   fullName               String?
   avatarUrl              String?
+  isPremium              Boolean                    @default(false)
+  premiumIsTrial         Boolean                    @default(false)
+  premiumExpiresAt       DateTime?
+  premiumProductId       String?
+  premiumStore           String?
+  premiumUpdatedAt       DateTime?
   avatarAsset            UserAvatar?
   isActive               Boolean                    @default(true)
   healthProfileCompleted Boolean                    @default(false)
@@ -122,6 +134,7 @@ model User {
   createdExpenseEntries  Expense[]                  @relation("ExpenseCreator")
   personalMealBudgets    MealBudget[]               @relation("PersonalMealBudgetOwner")
   updatedMealBudgets     MealBudget[]               @relation("MealBudgetUpdater")
+  aiUsageCounters        AiUsageCounter[]
 }
 
 model UserAvatar {
@@ -424,7 +437,8 @@ model CommunityMeal {
   creatorId    String
   creator      User                  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   name         String                @db.VarChar(120)
-  description  String?               @db.VarChar(500)
+  caption           String?                   @db.VarChar(500)
+  description       String?                   @db.VarChar(500)
   ingredients  Json
   instructions String                @db.Text
   nutrition    Json
@@ -642,6 +656,27 @@ model PushDeviceToken {
   updatedAt DateTime     @updatedAt
 
   @@index([userId])
+}
+
+model AiUsageCounter {
+  id        String         @id
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey   String         @db.VarChar(10)
+  feature   AiUsageFeature
+  used      Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([userId, dateKey, feature])
+  @@index([userId, dateKey])
+}
+
+model RevenueCatWebhookEvent {
+  id          String   @id
+  eventType   String   @db.VarChar(40)
+  appUserId   String?
+  processedAt DateTime @default(now())
 }
 
 model HouseholdShoppingItem {

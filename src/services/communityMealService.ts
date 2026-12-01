@@ -61,3 +61,11 @@ export const parseCommunityMealIngredients = (
 
   return value.map((ingredient: string) => ingredient.trim());
 };
+
+export const parseCommunityMealCaption = (value: unknown): string | null => {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || value.trim().length > 500) {
+    throw new Error("Chú thích bài đăng không được vượt quá 500 ký tự.");
+  }
+  return value.trim() || null;
+};

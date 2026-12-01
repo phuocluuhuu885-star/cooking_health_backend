@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  parseCommunityMealCaption,
   parseCommunityMealIngredients,
   parseCommunityMealNutrition,
 } from "./communityMealService.js";
@@ -29,6 +30,16 @@ test("validates and normalizes community meal nutrition", () => {
       notes: [],
     }),
   );
+});
+
+test("trims optional community meal captions and enforces the limit", () => {
+  assert.equal(parseCommunityMealCaption(undefined), null);
+  assert.equal(
+    parseCommunityMealCaption("  Bữa tối hôm nay  "),
+    "Bữa tối hôm nay",
+  );
+  assert.equal(parseCommunityMealCaption("   "), null);
+  assert.throws(() => parseCommunityMealCaption("x".repeat(501)));
 });
 
 test("trims valid ingredient lines and rejects invalid lists", () => {

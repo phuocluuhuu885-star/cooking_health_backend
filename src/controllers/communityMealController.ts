@@ -13,6 +13,7 @@ import {
 } from "../services/geminiApi.js";
 import { decodeMealScanImage, MealScanInputError } from "../services/mealScanService.js";
 import {
+  parseCommunityMealCaption,
   parseCommunityMealIngredients,
   parseCommunityMealNutrition,
 } from "../services/communityMealService.js";
@@ -210,6 +211,7 @@ export const getCommunityMeals = async (
         ? {
             OR: [
               { name: { contains: query, mode: "insensitive" } },
+              { caption: { contains: query, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -224,6 +226,7 @@ export const getCommunityMeals = async (
           id: true,
           creatorId: true,
           name: true,
+          caption: true,
           description: true,
           ingredients: true,
           instructions: true,
@@ -322,6 +325,7 @@ export const getCommunityMeal = async (
         id: true,
         creatorId: true,
         name: true,
+        caption: true,
         description: true,
         ingredients: true,
         instructions: true,
@@ -410,6 +414,7 @@ export const getAdminCommunityMeals = async (
           id: true,
           creatorId: true,
           name: true,
+          caption: true,
           description: true,
           ingredients: true,
           instructions: true,
@@ -785,6 +790,19 @@ export const createCommunityMeal = async (
     typeof req.body?.description === "string"
       ? req.body.description.trim()
       : "";
+  let caption: string | null;
+  try {
+    caption = parseCommunityMealCaption(req.body?.caption);
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Chú thích bài đăng không hợp lệ.",
+    });
+    return;
+  }
   const ingredients = parseCommunityMealIngredients(req.body?.ingredients);
   const instructions =
     typeof req.body?.instructions === "string"
@@ -848,6 +866,7 @@ export const createCommunityMeal = async (
       try {
         const moderation = await moderateCommunityMeal({
           name,
+          caption,
           description,
           ingredients,
           instructions,
@@ -881,6 +900,7 @@ export const createCommunityMeal = async (
       data: {
         creatorId: req.user!.id,
         name,
+        caption,
         description: description || null,
         ingredients: ingredients as Prisma.InputJsonValue,
         instructions,

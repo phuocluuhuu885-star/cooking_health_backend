@@ -1,5 +1,8 @@
 import type { Request, Response } from "express";
 import {
+  AiUsageFeature,
+} from "../generated/prisma/client.js";
+import {
   fetchGeminiWithRetry,
   getGeminiApiErrorMessage,
   getGeminiModelName,
@@ -9,6 +12,7 @@ import {
   MealScanInputError,
   parseMealScanResult,
 } from "../services/mealScanService.js";
+import { consumeAiQuota } from "../services/premiumService.js";
 
 const GEMINI_MEAL_SCAN_TIMEOUT_MS = 60_000;
 
@@ -154,6 +158,28 @@ export const postAiMealScan = async (
   res.setHeader("Cache-Control", "no-store");
   const startedAt = Date.now();
   try {
+    const quota = await consumeAiQuota(
+      req.user.id,
+      AiUsageFeature.AI_SCAN,
+    );
+    if (!quota.allowed) {
+      res.status(429).json({
+        success: false,
+        code: "AI_QUOTA_EXCEEDED",
+        message: quota.isTrial
+          ? "Bạn đã dùng hết lượt quét AI trong thời gian dùng thử hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+          : quota.isPremium
+            ? "Bạn đã dùng hết lượt quét Premium hôm nay. Hạn mức sẽ được làm mới vào ngày mai."
+            : "Bạn đã dùng hết lượt quét AI hôm nay. Nâng cấp Premium để có thêm lượt.",
+        data: {
+          feature: AiUsageFeature.AI_SCAN,
+          quota: quota.quota,
+          isPremium: quota.isPremium,
+          isTrial: quota.isTrial,
+        },
+      });
+      return;
+    }
     const result = await getGeminiMealScan(image, mimeType);
     res.status(200).json({ success: true, data: result });
   } catch (error) {
