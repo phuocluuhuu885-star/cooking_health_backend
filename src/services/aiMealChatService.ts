@@ -1,107 +1,98 @@
-const OUT_OF_SCOPE_TERMS = [
-  "tổng thống",
-  "president",
-  "chính trị",
-  "bầu cử",
-  "thủ tướng",
-  "tin tức",
-  "thời tiết",
-  "bóng đá",
-  "chứng khoán",
-  "crypto",
-  "bitcoin",
-  "người nổi tiếng",
-  "ca sĩ",
-  "diễn viên",
-  "messi",
-  "taylor swift",
-  "elon musk",
-  "chiến tranh",
-  "code",
-  "lập trình",
-  "viết truyện",
-  "poem",
-  "poetry",
-  "presidential",
-];
-
-const MEAL_SCOPE_TERMS = [
-  "ăn",
-  "bữa",
-  "món",
-  "thực đơn",
-  "calo",
-  "kcal",
-  "dinh dưỡng",
-  "đạm",
-  "chất đạm",
-  "protein",
-  "tinh bột",
-  "chất béo",
-  "nguyên liệu",
-  "công thức",
-  "đi chợ",
-  "khẩu phần",
-  "recipe",
-  "meal",
-  "food",
-  "calorie",
-  "nutrition",
-];
+const normalizeMealChatQuestion = (question: string): string =>
+  question
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^\p{L}\p{N}\s&'-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const APP_SCOPE_TERMS = [
   "mealcraft",
-  "ứng dụng",
+  "health&cook",
+  "ung dung",
   "app",
-  "tài khoản",
-  "hồ sơ sức khỏe",
-  "thư viện món",
-  "đi bộ",
-  "bước chân",
-  "gia đình",
-  "bình chọn",
-  "ghi nhận",
+  "tai khoan",
+  "ho so",
+  "thu vien mon",
+  "gia dinh",
+  "binh chon",
+  "ghi nhan",
+  "premium",
+  "dang nhap",
+  "dang ky",
+  "dang xuat",
+  "mat khau",
+  "thong bao",
+  "cai dat",
+  "man hinh",
+  "tinh nang",
+  "chuc nang",
+  "bao cao",
+  "chi tieu",
+  "cong dong",
+  "yeu thich",
+  "quang cao",
+  "nang cap",
+];
+
+const CLEAR_OFF_TOPIC_PATTERNS = [
+  /\b(?:tong thong|president|chinh tri|bau cu|thu tuong|chien tranh)\b/,
+  /\b(?:messi|taylor swift|elon musk|nguoi noi tieng|ca si|dien vien)\b/,
+  /\b(?:code|lap trinh|debug|programming|developer|viet truyen|poem|poetry)\b/,
+  /\b(?:chung khoan|crypto|bitcoin|co phieu)\b/,
+  /\b(?:thoi tiet|du bao thoi tiet)\b/,
+  /\b(?:bong da|ty so|lich thi dau)\b/,
 ];
 
 const isFriendlyConversation = (normalizedQuestion: string): boolean =>
-  /^(?:hi|hello|hey|alo|chào(?: bạn)?|xin chào(?: bạn)?|chào buổi (?:sáng|trưa|tối)|good (?:morning|afternoon|evening)|how are you(?: doing)?|bạn khỏe không|cảm ơn(?: bạn)?|thanks|thank you|tạm biệt|bye)[.!?,\s]*$/i.test(
+  /^(?:hi|hello|hey|alo|chao(?: ban)?|xin chao(?: ban)?|chao buoi (?:sang|trua|toi)|good (?:morning|afternoon|evening)|how are you(?: doing)?|ban khoe khong|cam on(?: ban)?|thanks|thank you|tam biet|bye)[.!?,\s]*$/i.test(
     normalizedQuestion,
   );
+
+const containsAnyTerm = (
+  normalizedQuestion: string,
+  terms: readonly string[],
+): boolean => {
+  const paddedQuestion = ` ${normalizedQuestion} `;
+  return terms.some((term) => paddedQuestion.includes(` ${term} `));
+};
 
 export type MealChatIntent =
   "INTAKE" | "TODAY_MENU" | "RECOMMENDATION" | "GENERAL";
 
 export const isMealChatFollowUp = (question: string): boolean =>
-  /\b(?:more (?:meals?|food|options?|suggestions?)|another (?:meal|option)|different (?:meal|option)|what else|not enough)\b|chưa đủ|chưa phù hợp|gợi ý thêm|đề xuất thêm|thêm món|món khác|món nào nữa|còn món nào|còn lựa chọn nào|đổi món|ít calo hơn|nhiều calo hơn/.test(
-    question.toLocaleLowerCase("vi"),
+  /\b(?:more (?:meals?|food|options?|suggestions?)|another (?:meal|option)|different (?:meal|option)|what else|not enough)\b|chua du|chua phu hop|goi y them|de xuat them|them mon|mon khac|mon nao nua|con mon nao|con lua chon nao|doi mon|it calo hon|nhieu calo hon/.test(
+    normalizeMealChatQuestion(question),
   );
 
 export const getMealChatIntent = (
   question: string,
   hasRecommendationContext = false,
 ): MealChatIntent => {
-  const normalized = question.toLocaleLowerCase("vi");
+  const normalized = normalizeMealChatQuestion(question);
   if (hasRecommendationContext && isMealChatFollowUp(normalized)) {
     return "RECOMMENDATION";
   }
   if (
-    /đã (ăn|tiêu thụ|ghi nhận)|đã nạp|lượng calo|bao nhiêu calo|bao nhiêu kcal/.test(
+    /da (an|tieu thu|ghi nhan)|da nap|luong calo|bao nhieu calo|bao nhieu kcal/.test(
       normalized,
     ) ||
-    (/bao nhiêu|tổng|đã ăn|đã nạp/.test(normalized) &&
-      /calo|kcal|đạm|protein|tinh bột|chất béo|dinh dưỡng/.test(normalized))
+    (/(bao nhieu|tong|da an|da nap)/.test(normalized) &&
+      /(calo|kcal|dam|protein|tinh bot|chat beo|dinh duong)/.test(normalized))
   ) {
     return "INTAKE";
   }
   if (
-    /nên ăn|gợi ý|đề xuất|món nào phù hợp|món nào khác|thêm món|lựa chọn khác|ít calo hơn|nhiều calo hơn|ăn gì|nên chọn/.test(
+    /nen an|goi y|de xuat|mon nao phu hop|mon nao khac|them mon|lua chon khac|it calo hon|nhieu calo hon|an gi|nen chon/.test(
       normalized,
     )
   ) {
     return "RECOMMENDATION";
   }
   if (
-    /thực đơn|đã lên kế hoạch|đã lên lịch|đã chọn món|có món nào/.test(
+    /thuc don|da len ke hoach|da len lich|da chon mon|co mon nao/.test(
       normalized,
     )
   ) {
@@ -114,57 +105,29 @@ export const isMealCraftQuestion = (
   question: string,
   hasRecommendationContext = false,
 ): boolean => {
-  const normalized = question.toLocaleLowerCase("vi");
-  if (OUT_OF_SCOPE_TERMS.some((term) => normalized.includes(term))) {
+  const normalized = normalizeMealChatQuestion(question);
+  if (!normalized || isFriendlyConversation(normalized)) {
+    return true;
+  }
+  if (
+    hasRecommendationContext &&
+    isMealChatFollowUp(normalized)
+  ) {
+    return true;
+  }
+
+  const mentionsAppScope = containsAnyTerm(normalized, APP_SCOPE_TERMS);
+  const isClearlyOffTopic = CLEAR_OFF_TOPIC_PATTERNS.some((pattern) =>
+    pattern.test(normalized),
+  );
+  const asksAboutWeatherFeature =
+    /\b(?:thoi tiet|du bao thoi tiet)\b/.test(normalized) &&
+    mentionsAppScope;
+  if (isClearlyOffTopic && !asksAboutWeatherFeature) {
     return false;
   }
-  if (isFriendlyConversation(normalized)) {
-    return true;
-  }
-  if (hasRecommendationContext && isMealChatFollowUp(normalized)) {
-    return true;
-  }
-  const mentionsMealData = MEAL_SCOPE_TERMS.some((term) =>
-    normalized.includes(term),
-  );
-  const asksAboutOwnMeals =
-    (normalized.includes("tôi") || normalized.includes("mình")) &&
-    mentionsMealData;
-  const asksAboutMealCraftFeature =
-    APP_SCOPE_TERMS.some((term) => normalized.includes(term)) &&
-    (mentionsMealData || normalized.includes("bước chân"));
-  const asksAboutNutritionOrRecipes = [
-    "calo",
-    "kcal",
-    "dinh dưỡng",
-    "protein",
-    "chất đạm",
-    "tinh bột",
-    "chất béo",
-    "nguyên liệu",
-    "công thức",
-    "recipe",
-    "nutrition",
-    "calorie",
-  ].some((term) => normalized.includes(term));
-  const asksAboutMealPlan =
-    normalized.includes("thực đơn") ||
-    normalized.includes("trong thư viện") ||
-    normalized.includes("gợi ý món") ||
-    normalized.includes("gợi ý bữa");
-  const asksForMealSuggestion =
-    /ăn gì|nên chọn món|đề xuất món|gợi ý (?:món|bữa)|món nào khác|thêm món|còn món nào|lựa chọn khác/.test(
-      normalized,
-    );
-
-  return (
-    asksAboutOwnMeals ||
-    asksAboutMealCraftFeature ||
-    asksAboutNutritionOrRecipes ||
-    asksAboutMealPlan ||
-    asksForMealSuggestion
-  );
+  return true;
 };
 
 export const MEALCRAFT_CHAT_SCOPE_MESSAGE =
-  "Mình chỉ hỗ trợ các nội dung trong MealCraft như món ăn trong thư viện, thực đơn, dinh dưỡng đã ghi nhận và cách dùng tính năng của ứng dụng. Bạn hãy thử hỏi về một trong các nội dung đó nhé.";
+  "Mình tập trung hỗ trợ về món ăn, dinh dưỡng, sức khỏe, vận động và cách sử dụng Health&Cook. Nếu câu hỏi của bạn liên quan các nội dung này nhưng mình chưa nhận ra, hãy nói rõ thêm một chút nhé.";

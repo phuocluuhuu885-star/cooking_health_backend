@@ -243,7 +243,9 @@ export const getFamilyMealRecommendations = async (
       }),
       prisma.meal.findMany({
         where: {
-          category: { in: [MealType.LUNCH, MealType.DINNER] },
+          category: {
+            in: [MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER],
+          },
           isPublished: true,
         },
         include: { ingredients: true },
@@ -445,6 +447,7 @@ export const getFamilyMealRecommendations = async (
             : ""
         }. Khẩu phần là tổng cho gia đình.`,
         recommendations: {
+          BREAKFAST: recommendations(MealPeriod.BREAKFAST),
           LUNCH: recommendations(MealPeriod.LUNCH),
           DINNER: recommendations(MealPeriod.DINNER),
         },
@@ -467,7 +470,9 @@ type WeeklyItem = {
 };
 
 const isMealPeriod = (value: unknown): value is MealPeriod =>
-  value === MealPeriod.LUNCH || value === MealPeriod.DINNER;
+  value === MealPeriod.BREAKFAST ||
+  value === MealPeriod.LUNCH ||
+  value === MealPeriod.DINNER;
 
 export const saveFamilyWeeklyMealPlan = async (
   req: Request,
@@ -758,8 +763,12 @@ export const saveFamilyWeeklyMealPlan = async (
                     eventKey: `${poll.id}:ai-plan:${Date.now()}:${attempt}`,
                     type: "MEAL_PLAN_UPDATED",
                     title: "Thực đơn gia đình đã được cập nhật",
-                    body: `Đã thêm ${created.count} món vào bữa ${
-                      mealPeriod === MealPeriod.LUNCH ? "trưa" : "tối"
+                    body: `Đã thêm ${created.count} món vào ${
+                      mealPeriod === MealPeriod.BREAKFAST
+                        ? "bữa sáng"
+                        : mealPeriod === MealPeriod.LUNCH
+                          ? "bữa trưa"
+                          : "bữa tối"
                     } ngày ${date}.`,
                     data: {
                       householdId: member.householdId,
@@ -787,8 +796,12 @@ export const saveFamilyWeeklyMealPlan = async (
                     eventKey: `${poll.id}:ai-proposal:${Date.now()}:${attempt}`,
                     type: "MEAL_ADDED",
                     title: "Có thực đơn AI mới để bình chọn",
-                    body: `Đã đề xuất ${created.count} món cho bữa ${
-                      mealPeriod === MealPeriod.LUNCH ? "trưa" : "tối"
+                    body: `Đã đề xuất ${created.count} món cho ${
+                      mealPeriod === MealPeriod.BREAKFAST
+                        ? "bữa sáng"
+                        : mealPeriod === MealPeriod.LUNCH
+                          ? "bữa trưa"
+                          : "bữa tối"
                     } ngày ${date}.`,
                     data: {
                       householdId: member.householdId,

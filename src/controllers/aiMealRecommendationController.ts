@@ -198,13 +198,17 @@ const getRecommendationsFromGemini = async (
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return {
-      recommendations: { LUNCH: [], DINNER: [] },
+      recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
       error: "Chưa cấu hình GEMINI_API_KEY trên máy chủ.",
     };
   }
 
   const mealOptions = Object.fromEntries(
-    ([MealPeriod.LUNCH, MealPeriod.DINNER] as const).map((period) => [
+    ([
+      MealPeriod.BREAKFAST,
+      MealPeriod.LUNCH,
+      MealPeriod.DINNER,
+    ] as const).map((period) => [
       period,
       periodCandidates[period].map(
         ({
@@ -232,7 +236,7 @@ const getRecommendationsFromGemini = async (
     "Bạn là trợ lý gợi ý món ăn trong ứng dụng MealCraft.",
     "Chỉ xếp hạng các món trong danh sách được cung cấp; tuyệt đối không tạo món hoặc ID mới.",
     "Chỉ dùng số liệu dinh dưỡng đã cho. Không chẩn đoán, không đưa lời khuyên y tế và không hứa hẹn tác dụng sức khỏe.",
-    'Mỗi bữa chọn tối đa 4 món. Trả lời JSON thuần theo dạng {"LUNCH":[{"mealId":"...","reason":"..."}],"DINNER":[...]}.',
+    'Mỗi bữa chọn tối đa 4 món. Trả lời JSON thuần theo dạng {"BREAKFAST":[{"mealId":"...","reason":"..."}],"LUNCH":[...],"DINNER":[...]}.',
     "Lý do ngắn, tiếng Việt, tối đa 140 ký tự, nói về mức phù hợp với mục tiêu dinh dưỡng còn lại của bữa.",
     `Mục tiêu dinh dưỡng ngày: ${JSON.stringify(targets)}.`,
     `Đã tiêu thụ hôm nay: ${JSON.stringify(consumed)}.`,
@@ -273,7 +277,7 @@ const getRecommendationsFromGemini = async (
     );
     if (!response.ok) {
       return {
-        recommendations: { LUNCH: [], DINNER: [] },
+        recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
         error: await getGeminiApiErrorMessage(response, model),
       };
     }
@@ -281,7 +285,7 @@ const getRecommendationsFromGemini = async (
     const payload: unknown = await response.json();
     if (typeof payload !== "object" || payload === null) {
       return {
-        recommendations: { LUNCH: [], DINNER: [] },
+        recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
         error: "Gemini trả về phản hồi không hợp lệ.",
       };
     }
@@ -298,7 +302,7 @@ const getRecommendationsFromGemini = async (
       .trim();
     if (!text) {
       return {
-        recommendations: { LUNCH: [], DINNER: [] },
+        recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
         error: "Gemini không trả về danh sách món gợi ý.",
       };
     }
@@ -306,7 +310,7 @@ const getRecommendationsFromGemini = async (
     const parsed: unknown = JSON.parse(text);
     if (typeof parsed !== "object" || parsed === null) {
       return {
-        recommendations: { LUNCH: [], DINNER: [] },
+        recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
         error: "Gemini trả về danh sách món không hợp lệ.",
       };
     }
@@ -348,6 +352,7 @@ const getRecommendationsFromGemini = async (
     };
     return {
       recommendations: {
+        BREAKFAST: validate(MealPeriod.BREAKFAST),
         LUNCH: validate(MealPeriod.LUNCH),
         DINNER: validate(MealPeriod.DINNER),
       },
@@ -358,7 +363,7 @@ const getRecommendationsFromGemini = async (
       error,
     });
     return {
-      recommendations: { LUNCH: [], DINNER: [] },
+      recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
       error:
         error instanceof DOMException && error.name === "TimeoutError"
           ? "Gemini phản hồi chậm, MealCraft đang dùng gợi ý nội bộ."
@@ -472,7 +477,9 @@ export const getAiMealRecommendations = async (
       prisma.meal.findMany({
         where: {
           isPublished: true,
-          category: { in: [MealType.LUNCH, MealType.DINNER] },
+          category: {
+            in: [MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER],
+          },
           ...(vegetarian ? { isVegetarian: true } : {}),
         },
         select: {
@@ -665,11 +672,14 @@ export const getAiMealRecommendations = async (
             .slice(0, 16);
 
     const periodCandidates = {
+      BREAKFAST: candidates(MealPeriod.BREAKFAST),
       LUNCH: candidates(MealPeriod.LUNCH),
       DINNER: candidates(MealPeriod.DINNER),
     };
     const hasCandidates = Boolean(
-      periodCandidates.LUNCH.length || periodCandidates.DINNER.length,
+      periodCandidates.BREAKFAST.length ||
+        periodCandidates.LUNCH.length ||
+        periodCandidates.DINNER.length,
     );
     if (hasCandidates && healthProfile.age >= 18) {
       const quota = await consumeAiQuota(
@@ -707,9 +717,9 @@ export const getAiMealRecommendations = async (
             budget,
           )
         : {
-            recommendations: { LUNCH: [], DINNER: [] },
+            recommendations: { BREAKFAST: [], LUNCH: [], DINNER: [] },
             error: !hasCandidates
-              ? "Không còn bữa trưa hoặc tối nào cần gợi ý."
+              ? "Không còn bữa nào cần gợi ý."
               : "Để bảo vệ dữ liệu sức khỏe của người dưới 18 tuổi, gợi ý được xử lý nội bộ và không gửi đến Gemini.",
           };
 
@@ -776,7 +786,11 @@ export const getAiMealRecommendations = async (
 
     const geminiUsed =
       !ranked.error &&
-      ([MealPeriod.LUNCH, MealPeriod.DINNER] as const).every(
+      ([
+        MealPeriod.BREAKFAST,
+        MealPeriod.LUNCH,
+        MealPeriod.DINNER,
+      ] as const).every(
         (period) =>
           periodCandidates[period].length === 0 ||
           ranked.recommendations[period].length > 0,
@@ -799,6 +813,7 @@ export const getAiMealRecommendations = async (
             ? ""
             : "Gemini chưa cung cấp đủ kết quả; danh sách được xếp hạng nội bộ."),
         recommendations: {
+          BREAKFAST: toRecommendation(MealPeriod.BREAKFAST),
           LUNCH: toRecommendation(MealPeriod.LUNCH),
           DINNER: toRecommendation(MealPeriod.DINNER),
         },

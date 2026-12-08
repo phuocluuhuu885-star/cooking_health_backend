@@ -76,6 +76,7 @@ import {
   registerPushDeviceToken,
   unregisterPushDeviceTokens,
 } from "../controllers/pushNotificationController.js";
+import { syncCalorieReminderPushes } from "../controllers/calorieReminderController.js";
 import {
   getHouseholdShoppingList,
   updateHouseholdShoppingItem,
@@ -352,6 +353,7 @@ router.put(
 );
 router.post("/auth/push-tokens", authenticate, registerPushDeviceToken);
 router.delete("/auth/push-tokens", authenticate, unregisterPushDeviceTokens);
+router.put("/auth/calorie-reminders", authenticate, syncCalorieReminderPushes);
 router.get("/household/shopping-list", authenticate, getHouseholdShoppingList);
 router.put(
   "/household/shopping-list/:ingredientKey",

@@ -4,6 +4,14 @@ import { rankChatMealRecommendations } from "./mealChatRecommendationUtils.js";
 
 const meals = [
   {
+    id: "breakfast-350",
+    period: "BREAKFAST" as const,
+    caloriesPerServing: 350,
+    proteinPerServingG: 15,
+    carbsPerServingG: 45,
+    fatPerServingG: 10,
+  },
+  {
     id: "lunch-600",
     period: "LUNCH" as const,
     caloriesPerServing: 600,
@@ -41,6 +49,15 @@ test("ranks remaining-intake matches and filters requested meal periods", () => 
   assert.deepEqual(
     rankChatMealRecommendations(
       meals,
+      null,
+      ["BREAKFAST"],
+      new Set(),
+    ),
+    ["breakfast-350"],
+  );
+  assert.deepEqual(
+    rankChatMealRecommendations(
+      meals,
       { calories: 500, proteinG: 30, carbsG: 45, fatG: 15 },
       ["LUNCH"],
       new Set(),
@@ -54,16 +71,22 @@ test("skips prior suggestions and meals without nutrition data", () => {
     rankChatMealRecommendations(
       meals,
       null,
-      ["LUNCH", "DINNER"],
+      ["BREAKFAST", "LUNCH", "DINNER"],
       new Set(["lunch-400"]),
     ),
-    ["dinner-450", "lunch-600"],
+    ["breakfast-350", "dinner-450", "lunch-600"],
   );
 });
 
 test("returns a short, deterministic list of available meals", () => {
   assert.deepEqual(
-    rankChatMealRecommendations(meals, null, ["LUNCH", "DINNER"], new Set(), 1),
-    ["dinner-450"],
+    rankChatMealRecommendations(
+      meals,
+      null,
+      ["BREAKFAST", "LUNCH", "DINNER"],
+      new Set(),
+      1,
+    ),
+    ["breakfast-350"],
   );
 });

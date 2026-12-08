@@ -1,4 +1,4 @@
-type MealPeriod = "LUNCH" | "DINNER";
+type MealPeriod = "BREAKFAST" | "LUNCH" | "DINNER";
 
 type MealOption = {
   id: string;

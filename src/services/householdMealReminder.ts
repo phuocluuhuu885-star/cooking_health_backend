@@ -1,9 +1,10 @@
-export type HouseholdMealPeriod = "LUNCH" | "DINNER";
+export type HouseholdMealPeriod = "BREAKFAST" | "LUNCH" | "DINNER";
 
 const MEAL_REMINDER_WINDOWS: Record<
   HouseholdMealPeriod,
   { startMinute: number; endMinute: number }
 > = {
+  BREAKFAST: { startMinute: 6 * 60, endMinute: 10 * 60 },
   LUNCH: { startMinute: 10 * 60 + 30, endMinute: 13 * 60 },
   DINNER: { startMinute: 16 * 60 + 30, endMinute: 20 * 60 },
 };

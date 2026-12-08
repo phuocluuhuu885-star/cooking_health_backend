@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { MealPeriod, Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   createHouseholdNotifications,
@@ -36,16 +36,22 @@ export const ensureHouseholdMealPoll = async (
   database: DatabaseClient,
   householdId: string,
   dateKey: string,
-  mealPeriod: "LUNCH" | "DINNER",
+  mealPeriod: MealPeriod,
 ) => {
   const household = await database.household.findUniqueOrThrow({
     where: { id: householdId },
-    select: { lunchPollCloseTime: true, dinnerPollCloseTime: true },
+    select: {
+      breakfastPollCloseTime: true,
+      lunchPollCloseTime: true,
+      dinnerPollCloseTime: true,
+    },
   });
   const closeTime =
-    mealPeriod === "LUNCH"
-      ? household.lunchPollCloseTime
-      : household.dinnerPollCloseTime;
+    mealPeriod === MealPeriod.BREAKFAST
+      ? household.breakfastPollCloseTime
+      : mealPeriod === MealPeriod.LUNCH
+        ? household.lunchPollCloseTime
+        : household.dinnerPollCloseTime;
   const poll = await database.householdMealPoll.upsert({
     where: {
       householdId_dateKey_mealPeriod: { householdId, dateKey, mealPeriod },
@@ -237,7 +243,7 @@ const runHouseholdMealPollScheduler = async () => {
     });
     for (const household of households) {
       await Promise.all(
-        (["LUNCH", "DINNER"] as const).map((mealPeriod) =>
+        ([MealPeriod.BREAKFAST, MealPeriod.LUNCH, MealPeriod.DINNER] as const).map((mealPeriod) =>
           ensureHouseholdMealPoll(
             schedulerPrisma,
             household.id,

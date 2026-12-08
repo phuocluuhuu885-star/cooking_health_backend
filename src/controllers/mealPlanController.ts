@@ -247,7 +247,7 @@ export const addMealToPlan = async (
     if (!isMealPeriod(mealPeriod)) {
       res.status(400).json({
         success: false,
-        message: "Bữa ăn chỉ được là LUNCH hoặc DINNER",
+        message: "Bữa ăn chỉ được là BREAKFAST, LUNCH hoặc DINNER",
       });
       return;
     }
@@ -414,30 +414,32 @@ export const getMealPlan = async (
       },
       orderBy: { createdAt: "asc" },
     });
-    const completion = await prisma.mealCompletion.findUnique({
-      where: {
-        userId_dateKey_mealPeriod_scopeKey: {
-          userId,
-          dateKey,
-          mealPeriod: MealPeriod.LUNCH,
-          scopeKey: "PERSONAL",
+    const findCompletion = (mealPeriod: MealPeriod) =>
+      prisma.mealCompletion.findUnique({
+        where: {
+          userId_dateKey_mealPeriod_scopeKey: {
+            userId,
+            dateKey,
+            mealPeriod,
+            scopeKey: "PERSONAL",
+          },
         },
-      },
-      select: { mealPeriod: true, completedAt: true, items: true },
-    });
-    const dinnerCompletion = await prisma.mealCompletion.findUnique({
-      where: {
-        userId_dateKey_mealPeriod_scopeKey: {
-          userId,
-          dateKey,
-          mealPeriod: MealPeriod.DINNER,
-          scopeKey: "PERSONAL",
-        },
-      },
-      select: { mealPeriod: true, completedAt: true, items: true },
-    });
+        select: { mealPeriod: true, completedAt: true, items: true },
+      });
+    const [breakfastCompletion, completion, dinnerCompletion] =
+      await Promise.all([
+        findCompletion(MealPeriod.BREAKFAST),
+        findCompletion(MealPeriod.LUNCH),
+        findCompletion(MealPeriod.DINNER),
+      ]);
 
     const meals: Record<MealPeriod, MealPeriodResponse> = {
+      BREAKFAST: {
+        items: [],
+        nutritionSummary: emptyNutrition(),
+        estimatedPrice: { minVnd: 0, maxVnd: 0 },
+        unavailableNutritionItems: 0,
+      },
       LUNCH: {
         items: [],
         nutritionSummary: emptyNutrition(),
@@ -452,6 +454,7 @@ export const getMealPlan = async (
       },
     };
     const completedMealIds = {
+      [MealPeriod.BREAKFAST]: getCompletedMealIds(breakfastCompletion),
       [MealPeriod.LUNCH]: getCompletedMealIds(completion),
       [MealPeriod.DINNER]: getCompletedMealIds(dinnerCompletion),
     };
@@ -478,9 +481,11 @@ export const getMealPlan = async (
         consumedAt:
           plannedMeal.consumedAt ??
           (isConsumed
-            ? plannedMeal.mealPeriod === MealPeriod.LUNCH
-              ? completion?.completedAt
-              : dinnerCompletion?.completedAt
+            ? {
+                [MealPeriod.BREAKFAST]: breakfastCompletion,
+                [MealPeriod.LUNCH]: completion,
+                [MealPeriod.DINNER]: dinnerCompletion,
+              }[plannedMeal.mealPeriod]?.completedAt
             : null) ??
           null,
         meal: {
@@ -507,7 +512,11 @@ export const getMealPlan = async (
       }
     }
 
-    for (const period of [MealPeriod.LUNCH, MealPeriod.DINNER]) {
+    for (const period of [
+      MealPeriod.BREAKFAST,
+      MealPeriod.LUNCH,
+      MealPeriod.DINNER,
+    ]) {
       const summary = meals[period].nutritionSummary;
       summary.proteinG = Math.round(summary.proteinG * 10) / 10;
       summary.carbsG = Math.round(summary.carbsG * 10) / 10;
@@ -520,6 +529,11 @@ export const getMealPlan = async (
         date: dateKey,
         meals: {
           ...meals,
+          BREAKFAST: {
+            ...meals.BREAKFAST,
+            isCompleted: Boolean(breakfastCompletion),
+            completedAt: breakfastCompletion?.completedAt ?? null,
+          },
           LUNCH: {
             ...meals.LUNCH,
             isCompleted: Boolean(completion),

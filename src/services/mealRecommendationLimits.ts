@@ -1,4 +1,4 @@
-export type MealPeriod = "LUNCH" | "DINNER";
+export type MealPeriod = "BREAKFAST" | "LUNCH" | "DINNER";
 
 export type MealNutrition = {
   calories: number;
@@ -16,12 +16,12 @@ export const splitNutritionAcrossMeals = (
   remaining: MealNutrition,
   consumedPeriods: Set<MealPeriod>,
 ): Record<MealPeriod, MealNutrition> => {
-  const availablePeriods = (["LUNCH", "DINNER"] as const).filter(
+  const availablePeriods = (["BREAKFAST", "LUNCH", "DINNER"] as const).filter(
     period => !consumedPeriods.has(period),
   );
   const share = availablePeriods.length > 0 ? 1 / availablePeriods.length : 0;
   const allocation = Object.fromEntries(
-    (["LUNCH", "DINNER"] as const).map(period => [
+    (["BREAKFAST", "LUNCH", "DINNER"] as const).map(period => [
       period,
       availablePeriods.includes(period)
         ? {

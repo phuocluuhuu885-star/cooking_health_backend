@@ -628,7 +628,11 @@ export const getHouseholdMealPlan = async (
         .json({ success: false, message: "Bạn chưa thuộc gia đình nào" });
       return;
     }
-    const pollPeriods = [MealPeriod.LUNCH, MealPeriod.DINNER] as const;
+    const pollPeriods = [
+      MealPeriod.BREAKFAST,
+      MealPeriod.LUNCH,
+      MealPeriod.DINNER,
+    ] as const;
     const currentDateKey = getHouseholdDateKey();
     const completions = await prisma.mealCompletion.findMany({
       where: { householdId: member.householdId, dateKey },
@@ -739,6 +743,16 @@ export const getHouseholdMealPlan = async (
       completions.map((completion) => completion.mealPeriod)
     );
     const meals = {
+      BREAKFAST: {
+        items: [] as object[],
+        nutritionSummary: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+        estimatedPrice: { minVnd: 0, maxVnd: 0 },
+        unavailableNutritionItems: 0,
+        isCompleted: ownCompletions.has(MealPeriod.BREAKFAST),
+        completedAt: ownCompletions.get(MealPeriod.BREAKFAST) ?? null,
+        isLocked: lockedPeriods.has(MealPeriod.BREAKFAST),
+        poll: null as object | null,
+      },
       LUNCH: {
         items: [] as object[],
         nutritionSummary: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
@@ -970,9 +984,11 @@ export const updateHouseholdMealPollDeadline = async (
       await transaction.household.update({
         where: { id: member.householdId },
         data:
-          mealPeriod === MealPeriod.LUNCH
-            ? { lunchPollCloseTime: closeTime }
-            : { dinnerPollCloseTime: closeTime },
+          mealPeriod === MealPeriod.BREAKFAST
+            ? { breakfastPollCloseTime: closeTime }
+            : mealPeriod === MealPeriod.LUNCH
+              ? { lunchPollCloseTime: closeTime }
+              : { dinnerPollCloseTime: closeTime },
       });
       const futurePolls = await transaction.householdMealPoll.findMany({
         where: {
@@ -1056,7 +1072,7 @@ export const addMealToHouseholdPlan = async (
   if (!isMealPeriod(mealPeriod)) {
     res.status(400).json({
       success: false,
-      message: "Bữa ăn chỉ được là LUNCH hoặc DINNER",
+      message: "Bữa ăn chỉ được là BREAKFAST, LUNCH hoặc DINNER",
     });
     return;
   }

@@ -266,6 +266,7 @@ export const createExpense = async (
         mealId: meal?.id ?? null,
         mealName: meal?.name ?? null,
         mealPeriod:
+          meal?.category === MealType.BREAKFAST ||
           meal?.category === MealType.LUNCH ||
           meal?.category === MealType.DINNER
             ? meal.category
@@ -346,6 +347,7 @@ export const updateExpense = async (
         mealId: meal?.id ?? null,
         mealName: meal?.name ?? null,
         mealPeriod:
+          meal?.category === MealType.BREAKFAST ||
           meal?.category === MealType.LUNCH ||
           meal?.category === MealType.DINNER
             ? meal.category
@@ -469,7 +471,9 @@ export const upsertMealBudget = async (
   }
   if (
     !scope ||
-    (mealPeriod !== MealPeriod.LUNCH && mealPeriod !== MealPeriod.DINNER) ||
+    (mealPeriod !== MealPeriod.BREAKFAST &&
+      mealPeriod !== MealPeriod.LUNCH &&
+      mealPeriod !== MealPeriod.DINNER) ||
     typeof limitVnd !== "number" ||
     !Number.isSafeInteger(limitVnd) ||
     limitVnd < 1 ||
@@ -554,7 +558,9 @@ export const deleteMealBudget = async (
   }
   if (
     !scope ||
-    (mealPeriod !== MealPeriod.LUNCH && mealPeriod !== MealPeriod.DINNER)
+    (mealPeriod !== MealPeriod.BREAKFAST &&
+      mealPeriod !== MealPeriod.LUNCH &&
+      mealPeriod !== MealPeriod.DINNER)
   ) {
     res
       .status(400)

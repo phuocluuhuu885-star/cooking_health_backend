@@ -2,7 +2,7 @@ import { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import "dotenv/config";
 type DatabaseClient = PrismaClient | Prisma.TransactionClient;
 export declare const getHouseholdDateKey: (date?: Date) => string;
-export declare const ensureHouseholdMealPoll: (database: DatabaseClient, householdId: string, dateKey: string, mealPeriod: "LUNCH" | "DINNER") => Promise<{
+export declare const ensureHouseholdMealPoll: (database: DatabaseClient, householdId: string, dateKey: string, mealPeriod: "BREAKFAST" | "LUNCH" | "DINNER") => Promise<{
     id: string;
     householdId: string;
     dateKey: string;

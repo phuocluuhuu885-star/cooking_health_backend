@@ -13,10 +13,27 @@ const remaining = {
   fatG: 50,
 };
 
-test("splits remaining nutrition between lunch and dinner not yet consumed", () => {
+test("splits remaining nutrition between all unconsumed meals", () => {
+  const third = (value: number) => value * (1 / 3);
   assert.deepEqual(splitNutritionAcrossMeals(remaining, new Set()), {
-    LUNCH: { calories: 500, proteinG: 50, carbsG: 60, fatG: 25 },
-    DINNER: { calories: 500, proteinG: 50, carbsG: 60, fatG: 25 },
+    BREAKFAST: {
+      calories: third(remaining.calories),
+      proteinG: third(remaining.proteinG),
+      carbsG: third(remaining.carbsG),
+      fatG: third(remaining.fatG),
+    },
+    LUNCH: {
+      calories: third(remaining.calories),
+      proteinG: third(remaining.proteinG),
+      carbsG: third(remaining.carbsG),
+      fatG: third(remaining.fatG),
+    },
+    DINNER: {
+      calories: third(remaining.calories),
+      proteinG: third(remaining.proteinG),
+      carbsG: third(remaining.carbsG),
+      fatG: third(remaining.fatG),
+    },
   });
 
   test("enforces the total price cap while preserving candidate ranking", () => {
@@ -37,8 +54,9 @@ test("splits remaining nutrition between lunch and dinner not yet consumed", () 
   assert.deepEqual(
     splitNutritionAcrossMeals(remaining, new Set(["LUNCH"])),
     {
+      BREAKFAST: { calories: 500, proteinG: 50, carbsG: 60, fatG: 25 },
       LUNCH: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
-      DINNER: remaining,
+      DINNER: { calories: 500, proteinG: 50, carbsG: 60, fatG: 25 },
     },
   );
 });

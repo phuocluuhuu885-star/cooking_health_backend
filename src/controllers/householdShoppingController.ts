@@ -35,7 +35,11 @@ const getDateKey = (value: unknown) => {
 };
 
 const getMealPeriod = (value: unknown): MealPeriod | null =>
-  value === MealPeriod.LUNCH || value === MealPeriod.DINNER ? value : null;
+  value === MealPeriod.BREAKFAST ||
+  value === MealPeriod.LUNCH ||
+  value === MealPeriod.DINNER
+    ? value
+    : null;
 
 type AggregatedIngredient = {
   key: string;

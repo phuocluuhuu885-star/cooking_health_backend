@@ -74,7 +74,8 @@ export const saveWeeklyMealPlan = async (
       !date ||
       typeof item.mealId !== "string" ||
       item.mealId.length === 0 ||
-      (item.mealPeriod !== MealPeriod.LUNCH &&
+      (item.mealPeriod !== MealPeriod.BREAKFAST &&
+        item.mealPeriod !== MealPeriod.LUNCH &&
         item.mealPeriod !== MealPeriod.DINNER) ||
       typeof servings !== "number" ||
       !Number.isFinite(servings) ||

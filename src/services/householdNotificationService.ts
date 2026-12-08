@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import type { MealPeriod, Prisma, PrismaClient } from "../generated/prisma/client.js";
 
 type DatabaseClient = PrismaClient | Prisma.TransactionClient;
 
@@ -43,5 +43,9 @@ export const createHouseholdNotifications = async (
   });
 };
 
-export const getMealPeriodLabel = (mealPeriod: "LUNCH" | "DINNER") =>
-  mealPeriod === "LUNCH" ? "bữa trưa" : "bữa tối";
+export const getMealPeriodLabel = (mealPeriod: MealPeriod) =>
+  mealPeriod === "BREAKFAST"
+    ? "bữa sáng"
+    : mealPeriod === "LUNCH"
+      ? "bữa trưa"
+      : "bữa tối";

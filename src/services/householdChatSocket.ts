@@ -294,7 +294,12 @@ export const attachHouseholdChatSocket = (httpServer: HttpServer) => {
           ? payload.householdId.trim()
           : "";
       const mealPeriod = payload?.mealPeriod;
-      if (!householdId || (mealPeriod !== "LUNCH" && mealPeriod !== "DINNER")) {
+      if (
+        !householdId ||
+        (mealPeriod !== "BREAKFAST" &&
+          mealPeriod !== "LUNCH" &&
+          mealPeriod !== "DINNER")
+      ) {
         acknowledge({
           success: false,
           message: "Thông tin bữa ăn không hợp lệ",
@@ -305,7 +310,9 @@ export const attachHouseholdChatSocket = (httpServer: HttpServer) => {
         acknowledge({
           success: false,
           message:
-            mealPeriod === "LUNCH"
+            mealPeriod === "BREAKFAST"
+              ? "Chỉ có thể nhắc bữa sáng từ 06:00 đến trước 10:00."
+              : mealPeriod === "LUNCH"
               ? "Chỉ có thể nhắc bữa trưa từ 10:30 đến trước 13:00."
               : "Chỉ có thể nhắc bữa tối từ 16:30 đến trước 20:00.",
         });
@@ -341,7 +348,7 @@ export const attachHouseholdChatSocket = (httpServer: HttpServer) => {
           householdId,
           mealPeriod,
           title: "Đã tới giờ ăn",
-          body: `Đã tới giờ ăn ${mealPeriod === "LUNCH" ? "trưa" : "tối"}. Mọi người cùng xuống ăn cơm nhé!`,
+          body: `Đã tới giờ ăn ${mealPeriod === "BREAKFAST" ? "sáng" : mealPeriod === "LUNCH" ? "trưa" : "tối"}. Mọi người cùng xuống ăn nhé!`,
           startedAt: new Date().toISOString(),
         };
         activeMealReminders.set(householdId, reminder);

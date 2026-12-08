@@ -5,6 +5,7 @@ import {
   Prisma,
   PrismaClient,
 } from "../generated/prisma/client.js";
+import { notifyAndroidUsersAboutNewMeals } from "../services/pushNotificationService.js";
 import "dotenv/config";
 
 const adapter = new PrismaPg({
@@ -322,6 +323,9 @@ export const createAdminMeal = async (
       },
       include: mealInclude,
     });
+    if (meal.isPublished) {
+      await notifyAndroidUsersAboutNewMeals([meal]);
+    }
     res.status(201).json({ success: true, data: meal });
   } catch (error) {
     console.error("CREATE ADMIN MEAL ERROR:", error);
@@ -388,11 +392,18 @@ export const setAdminMealPublished = async (
     return;
   }
   try {
+    const previousMeal = await prisma.meal.findUnique({
+      where: { id },
+      select: { isPublished: true },
+    });
     const meal = await prisma.meal.update({
       where: { id },
       data: { isPublished },
       select: { id: true, name: true, isPublished: true },
     });
+    if (isPublished && !previousMeal?.isPublished) {
+      await notifyAndroidUsersAboutNewMeals([meal]);
+    }
     res.status(200).json({ success: true, data: meal });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {

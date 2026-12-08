@@ -120,6 +120,7 @@ model User {
   householdChatReadState HouseholdChatReadState[]
   householdNotifications HouseholdNotification[]
   pushDeviceTokens       PushDeviceToken[]
+  calorieReminderPushes  CalorieReminderPush[]
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
   mealReviews            MealReview[]
@@ -153,6 +154,7 @@ enum HouseholdRole {
 model Household {
   id                  String                   @id @default(cuid())
   name                String
+  breakfastPollCloseTime String                 @default("07:00") @db.VarChar(5)
   lunchPollCloseTime  String                   @default("11:00") @db.VarChar(5)
   dinnerPollCloseTime String                   @default("17:00") @db.VarChar(5)
   mealVotingEnabled   Boolean                  @default(true)
@@ -658,6 +660,26 @@ model PushDeviceToken {
   @@index([userId])
 }
 
+model CalorieReminderPush {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey           String     @db.VarChar(10)
+  mealPeriod        MealPeriod
+  title             String
+  body              String
+  scheduledAt       DateTime
+  pushSentAt        DateTime?
+  pushFailedAt      DateTime?
+  pushAttemptCount  Int        @default(0)
+  pushNextAttemptAt DateTime   @default(now())
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@unique([userId, dateKey, mealPeriod])
+  @@index([pushSentAt, pushFailedAt, pushNextAttemptAt, scheduledAt])
+}
+
 model AiUsageCounter {
   id        String         @id
   userId    String
@@ -737,6 +759,7 @@ enum MealType {
 }
 
 enum MealPeriod {
+  BREAKFAST
   LUNCH
   DINNER
 }
